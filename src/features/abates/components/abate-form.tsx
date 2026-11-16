@@ -13,6 +13,11 @@ import { EtapaFrigorificoFields } from "@/features/abates/components/etapa-frigo
 import { abateSchema, type AbateFormData } from "@/features/abates/schemas/abate-schema";
 import { abateService } from "@/features/abates/services/abate-service";
 import type { FotoEtapa } from "@/features/abates/types/abate";
+import {
+  ACABAMENTO_CARCACA_VALUES,
+  DENTICAO_VALUES,
+  DISTRIBUICAO_PESO_VALUES,
+} from "@/features/abates/types/abate-options";
 import { getErrorMessage } from "@/lib/api-client";
 
 const defaultValues: AbateFormData = {
@@ -25,17 +30,17 @@ const defaultValues: AbateFormData = {
   categoria_animal: "",
   preco_funrural: "",
   preco_sem_funrural: "",
+  tecnologia: "",
   incluir_etapa_fazenda: false,
   quantidade_total_cabecas_fazenda: "",
   peso_total_fazenda: "",
-  quantidade_animal: [],
+  quantidade_animal: DENTICAO_VALUES.map((denticao) => ({ denticao: String(denticao), qtd_animais: "0" })),
   fotos_fazenda: [],
   incluir_etapa_frigorifico: false,
   peso_total_frigorifico: "",
   balancao: "",
-  acabamento_carcaca: [],
-  classificacao_frigorifico: [],
-  distribuicao_peso: [],
+  acabamento_carcaca: ACABAMENTO_CARCACA_VALUES.map((acabamento) => ({ acabamento, qtd_animais: "0" })),
+  distribuicao_peso: DISTRIBUICAO_PESO_VALUES.map((classificacao) => ({ classificacao, qtd_animais: "0", peso_total: "0" })),
   fotos_frigorifico: [],
 };
 

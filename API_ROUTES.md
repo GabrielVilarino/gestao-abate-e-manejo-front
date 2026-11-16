@@ -149,8 +149,9 @@ Exemplo para criar o abate (campos numéricos não podem ser negativos; IDs e lo
     "nome_frigorifico": "Frigorífico Exemplo",
     "distancia_frigorifico": 25.5,
     "categoria_animal": "Bovino",
-    "preco_funrural": 10.5,
-    "preco_sem_funrural": 11.0,
+    "preco_funrural": "R$ 310,00/@ - pagamento em 30 dias",
+    "preco_sem_funrural": "R$ 320,00/@ - pagamento à vista",
+    "tecnologia": "Tipificação eletrônica de carcaças",
     "observacao": "Lote sem ocorrências"
   },
   "etapa_fazenda": {
@@ -165,7 +166,6 @@ Exemplo para criar o abate (campos numéricos não podem ser negativos; IDs e lo
       { "denticao": 2, "qtd_animais": 10 }
     ],
     "acabamento_carcaca": [{ "acabamento": "MEDIANO", "qtd_animais": 10 }],
-    "classificacao_frigorifico": [{ "classificacao": "BOI MÉDIO / NORMAL", "qtd_animais": 10 }],
     "distribuicao_peso": [{ "classificacao": "20 a 21.9", "qtd_animais": 10, "peso_total": 900 }]
   }
 }
@@ -173,16 +173,17 @@ Exemplo para criar o abate (campos numéricos não podem ser negativos; IDs e lo
 
 `dados_gerais.distancia_frigorifico` é opcional no abate. Quando não for enviada, será usada a distância cadastrada na fazenda; quando enviada, substituirá o valor padrão somente naquele abate.
 
+`dados_gerais.preco_funrural` e `dados_gerais.preco_sem_funrural` são strings e podem combinar o valor com observações comerciais. `dados_gerais.tecnologia` é opcional e aceita `null` ou omissão.
+
 `etapa_fazenda.quantidade_total_cabecas` é informada manualmente. A lista `quantidade_animal` com as dentições pertence à `etapa_frigorifico`.
 
 Na criação e nas atualizações das etapas, os valores de classificação são exatos e aceitam somente os seguintes catálogos:
 
 - `denticao`: `0`, `2`, `4`, `6` ou `8`;
-- `acabamento`: `AUSENTE`, `ESCASSO`, `MEDIANO`, `UNIFORME`, `EXCESSIVO` ou `MEDIANO UP`;
-- `classificacao_frigorifico.classificacao`: `BOI FRACO`, `BOI LEVE`, `BOI MÉDIO / NORMAL` ou `BOI PESADO`;
-- `distribuicao_peso.classificacao`: `18 a 19.9`, `20 a 21.9`, `22 a 23.9` ou `acima de 24`.
+- `acabamento`: `AUSENTE`, `ESCASSO`, `ESCASSO POSITIVA`, `MEDIANO`, `UNIFORME` ou `EXCESSIVO`;
+- `distribuicao_peso.classificacao`: `abaixo de 16`, `16 a 17.9`, `18 a 19.9`, `20 a 21.9`, `22 a 23.9` ou `acima de 24`.
 
-O retorno de um abate contém `id`, `proprietario_id`, `nome_proprietario`, `nome_fazenda`, `dados_gerais`, `etapa_fazenda` e `etapa_frigorifico`. `dados_gerais.observacao` pode ser `null`. Ambas as etapas incluem `fotos`; cada foto tem `id`, `etapa`, `nome_original`, `content_type`, `tamanho` e `sha256`.
+O retorno de um abate contém `id`, `proprietario_id`, `nome_proprietario`, `nome_fazenda`, `dados_gerais`, `etapa_fazenda` e `etapa_frigorifico`. `dados_gerais.tecnologia` e `dados_gerais.observacao` podem ser `null`. Ambas as etapas incluem `fotos`; cada foto tem `id`, `etapa`, `nome_original`, `content_type`, `tamanho` e `sha256`.
 
 O relatório exige Chrome ou Chromium instalado no ambiente da API. Cada abate inicia com a página de resumo e, após a observação, o registro fotográfico começa em nova página. Abates seguintes também começam em nova página. Todas as categorias dos catálogos aparecem no relatório na ordem acima; categorias sem registro são exibidas com quantidade, peso, médias e percentuais iguais a zero, inclusive com a barra zerada nos gráficos.
 

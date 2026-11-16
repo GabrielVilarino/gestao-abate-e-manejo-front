@@ -10,12 +10,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AbateGeneralDialog } from "@/features/abates/components/abate-general-dialog";
 import { EtapaFazendaDialog } from "@/features/abates/components/etapa-fazenda-dialog";
 import { EtapaFrigorificoDialog } from "@/features/abates/components/etapa-frigorifico-dialog";
 import { AbateObservacaoDialog } from "@/features/abates/components/abate-observacao-dialog";
 import { useAbate } from "@/features/abates/hooks/use-abate";
-import { formatCurrency, formatDate, formatFileSize, formatNumber } from "@/features/abates/schemas/abate-formatters";
+import { formatDate, formatFileSize, formatNumber } from "@/features/abates/schemas/abate-formatters";
+import {
+  aggregateAcabamentoCarcaca,
+  aggregateDistribuicaoPeso,
+  aggregateQuantidadeAnimal,
+} from "@/features/abates/schemas/abate-stage-normalizers";
 import type { AbateFoto } from "@/features/abates/types/abate";
+import { ACABAMENTO_CARCACA_VALUES, DENTICAO_VALUES, DISTRIBUICAO_PESO_VALUES } from "@/features/abates/types/abate-options";
 import { downloadAbateReport } from "@/features/abates/services/abate-report-download";
 import { abateService } from "@/features/abates/services/abate-service";
 import { getErrorMessage } from "@/lib/api-client";
@@ -34,6 +41,7 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
   const { abate, isLoading, error, reload } = useAbate(numericId);
   const [farmDialogOpen, setFarmDialogOpen] = useState(false);
   const [plantDialogOpen, setPlantDialogOpen] = useState(false);
+  const [generalDialogOpen, setGeneralDialogOpen] = useState(false);
   const [observationDialogOpen, setObservationDialogOpen] = useState(false);
   const [success, setSuccess] = useState("");
   const [reportError, setReportError] = useState("");
@@ -49,6 +57,9 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
 
   const general = abate.dados_gerais;
   const abateId = abate.id;
+  const weightTotals = aggregateDistribuicaoPeso(abate.etapa_frigorifico?.distribuicao_peso ?? []);
+  const finishTotals = aggregateAcabamentoCarcaca(abate.etapa_frigorifico?.acabamento_carcaca ?? []);
+  const dentitionTotals = aggregateQuantidadeAnimal(abate.etapa_frigorifico?.quantidade_animal ?? []);
 
   async function handleStageSuccess(message: string) {
     setFarmDialogOpen(false);
@@ -59,6 +70,12 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
 
   async function handleObservationSuccess(message: string) {
     setObservationDialogOpen(false);
+    setSuccess(message);
+    await reload();
+  }
+
+  async function handleGeneralSuccess(message: string) {
+    setGeneralDialogOpen(false);
     setSuccess(message);
     await reload();
   }
@@ -102,7 +119,10 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
       {reportError ? <Alert variant="destructive"><AlertTitle>Não foi possível gerar o relatório</AlertTitle><AlertDescription>{reportError}</AlertDescription></Alert> : null}
 
       <Card>
-        <CardHeader><CardTitle>Dados gerais</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Dados gerais</CardTitle>
+          <CardAction><Button type="button" variant="outline" className="h-9" onClick={() => setGeneralDialogOpen(true)}><Pencil className="size-4" /> Editar dados gerais</Button></CardAction>
+        </CardHeader>
         <CardContent>
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <DataItem label="Proprietário" value={abate.nome_proprietario} />
@@ -111,8 +131,9 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
             <DataItem label="Frigorífico" value={general.nome_frigorifico} />
             <DataItem label="Distância" value={general.distancia_frigorifico == null ? "Usa a distância da fazenda" : `${formatNumber(general.distancia_frigorifico)} km`} />
             <DataItem label="Categoria animal" value={general.categoria_animal} />
-            <DataItem label="Preço com Funrural" value={formatCurrency(general.preco_funrural)} />
-            <DataItem label="Preço sem Funrural" value={formatCurrency(general.preco_sem_funrural)} />
+            <DataItem label="Tecnologia" value={general.tecnologia || "Não informada"} />
+            <DataItem label="Preço com Funrural" value={general.preco_funrural} />
+            <DataItem label="Preço sem Funrural" value={general.preco_sem_funrural} />
           </dl>
         </CardContent>
       </Card>
@@ -142,10 +163,12 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
               <DataItem label="Peso total" value={`${formatNumber(abate.etapa_frigorifico.peso_total)} kg`} />
               <DataItem label="Balanção" value={`${formatNumber(abate.etapa_frigorifico.balancao)} kg`} />
             </dl>
-            <DetailTable title="Quantidade por dentição" headers={["Dentição", "Quantidade"]} rows={(abate.etapa_frigorifico.quantidade_animal ?? []).map((item) => [String(item.denticao), String(item.qtd_animais)])} />
-            <DetailTable title="Acabamento de carcaça" headers={["Acabamento", "Quantidade"]} rows={(abate.etapa_frigorifico.acabamento_carcaca ?? []).map((item) => [item.acabamento, String(item.qtd_animais)])} />
-            <DetailTable title="Classificação do frigorífico" headers={["Classificação", "Quantidade"]} rows={(abate.etapa_frigorifico.classificacao_frigorifico ?? []).map((item) => [item.classificacao, String(item.qtd_animais)])} />
-            <DetailTable title="Distribuição de peso" headers={["Classificação", "Quantidade", "Peso total"]} rows={(abate.etapa_frigorifico.distribuicao_peso ?? []).map((item) => [item.classificacao, String(item.qtd_animais), `${formatNumber(item.peso_total)} kg`])} />
+            <DetailTable title="Distribuição de Peso" headers={["Faixa", "Quantidade"]} rows={DISTRIBUICAO_PESO_VALUES.map((classificacao) => {
+              const total = weightTotals.get(classificacao);
+              return [classificacao, String(total?.qtd_animais ?? 0)];
+            })} />
+            <DetailTable title="Acabamento de Carcaça" headers={["Acabamento", "Quantidade"]} rows={ACABAMENTO_CARCACA_VALUES.map((acabamento) => [acabamento, String(finishTotals.get(acabamento) ?? 0)])} />
+            <DetailTable title="Distribuição por Dentição" headers={["Dentição", "Quantidade"]} rows={DENTICAO_VALUES.map((denticao) => [String(denticao), String(dentitionTotals.get(denticao) ?? 0)])} />
             <PhotoList photos={abate.etapa_frigorifico.fotos ?? []} />
           </CardContent>
         </Card>
@@ -168,6 +191,7 @@ function ValidAbateDetail({ numericId }: { numericId: number }) {
 
       <EtapaFazendaDialog open={farmDialogOpen} onOpenChange={setFarmDialogOpen} abateId={abate.id} etapa={abate.etapa_fazenda} onSuccess={(message) => void handleStageSuccess(message)} />
       <EtapaFrigorificoDialog open={plantDialogOpen} onOpenChange={setPlantDialogOpen} abateId={abate.id} etapa={abate.etapa_frigorifico} onSuccess={(message) => void handleStageSuccess(message)} />
+      <AbateGeneralDialog open={generalDialogOpen} onOpenChange={setGeneralDialogOpen} abateId={abate.id} proprietarioId={abate.proprietario_id} dadosGerais={general} onSuccess={(message) => void handleGeneralSuccess(message)} />
       <AbateObservacaoDialog open={observationDialogOpen} onOpenChange={setObservationDialogOpen} abateId={abate.id} dadosGerais={general} onSuccess={(message) => void handleObservationSuccess(message)} />
     </div>
   );

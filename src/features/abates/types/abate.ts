@@ -17,11 +17,6 @@ export type AcabamentoCarcaca = {
   qtd_animais: number;
 };
 
-export type ClassificacaoFrigorifico = {
-  classificacao: ClassificacaoFrigorificoValue;
-  qtd_animais: number;
-};
-
 export type DistribuicaoPeso = {
   classificacao: DistribuicaoPesoValue;
   qtd_animais: number;
@@ -35,9 +30,10 @@ export type AbateDadosGerais = {
   nome_frigorifico: string;
   distancia_frigorifico?: number | null;
   categoria_animal: string;
-  preco_funrural: number;
-  preco_sem_funrural: number;
-  observacao: string;
+  preco_funrural: string;
+  preco_sem_funrural: string;
+  tecnologia?: string | null;
+  observacao?: string | null;
 };
 
 export type AbateEtapaFazenda = {
@@ -51,7 +47,6 @@ export type AbateEtapaFrigorifico = {
   balancao: number;
   quantidade_animal: QuantidadeAnimal[];
   acabamento_carcaca: AcabamentoCarcaca[];
-  classificacao_frigorifico: ClassificacaoFrigorifico[];
   distribuicao_peso: DistribuicaoPeso[];
   fotos: AbateFoto[];
 };
@@ -93,6 +88,5 @@ export type AbateReportRequest = {
 };
 import type {
   AcabamentoCarcacaValue,
-  ClassificacaoFrigorificoValue,
   DistribuicaoPesoValue,
 } from "@/features/abates/types/abate-options";

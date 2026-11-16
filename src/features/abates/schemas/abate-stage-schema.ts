@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import {
   ACABAMENTO_CARCACA_VALUES,
-  CLASSIFICACAO_FRIGORIFICO_VALUES,
   DISTRIBUICAO_PESO_VALUES,
   DENTICAO_VALUES,
 } from "@/features/abates/types/abate-options";
@@ -30,10 +29,6 @@ export const etapaFrigorificoSchema = z.object({
   })),
   acabamento_carcaca: z.array(z.object({
     acabamento: z.enum(ACABAMENTO_CARCACA_VALUES, "Informe o acabamento."),
-    qtd_animais: numericText("Informe uma quantidade válida.", { integer: true }),
-  })),
-  classificacao_frigorifico: z.array(z.object({
-    classificacao: z.enum(CLASSIFICACAO_FRIGORIFICO_VALUES, "Informe a classificação."),
     qtd_animais: numericText("Informe uma quantidade válida.", { integer: true }),
   })),
   distribuicao_peso: z.array(z.object({

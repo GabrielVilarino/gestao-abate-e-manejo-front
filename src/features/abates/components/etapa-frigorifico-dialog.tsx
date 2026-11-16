@@ -1,35 +1,31 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle, Plus, Trash2, Upload } from "lucide-react";
+import { LoaderCircle, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import { FixedQuantityTable } from "@/features/abates/components/fixed-quantity-table";
 import { PhotoPicker } from "@/features/abates/components/photo-picker";
 import {
-  etapaFrigorificoSchema,
-  type EtapaFrigorificoFormData,
-} from "@/features/abates/schemas/abate-stage-schema";
+  aggregateAcabamentoCarcaca,
+  aggregateDistribuicaoPeso,
+  aggregateQuantidadeAnimal,
+} from "@/features/abates/schemas/abate-stage-normalizers";
+import { etapaFrigorificoSchema, type EtapaFrigorificoFormData } from "@/features/abates/schemas/abate-stage-schema";
 import { abateService } from "@/features/abates/services/abate-service";
 import type { AbateEtapaFrigorifico } from "@/features/abates/types/abate";
 import {
   ACABAMENTO_CARCACA_VALUES,
-  CLASSIFICACAO_FRIGORIFICO_VALUES,
-  DISTRIBUICAO_PESO_VALUES,
   DENTICAO_VALUES,
+  DISTRIBUICAO_PESO_VALUES,
 } from "@/features/abates/types/abate-options";
 import { getErrorMessage } from "@/lib/api-client";
-
-const acabamentoOptions = ACABAMENTO_CARCACA_VALUES.map((value) => ({ value, label: value }));
-const classificacaoOptions = CLASSIFICACAO_FRIGORIFICO_VALUES.map((value) => ({ value, label: value }));
-const distribuicaoOptions = DISTRIBUICAO_PESO_VALUES.map((value) => ({ value, label: value }));
-const denticaoOptions = DENTICAO_VALUES.map((value) => ({ value: String(value), label: String(value) }));
 
 type EtapaFrigorificoDialogProps = {
   open: boolean;
@@ -52,7 +48,7 @@ export function EtapaFrigorificoDialog({ open, onOpenChange, abateId, etapa, onS
       <DialogContent className="grid max-h-[calc(100dvh-1rem)] max-w-[calc(100%-1rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-4xl" showCloseButton={!locked}>
         <DialogHeader className="border-b px-4 py-4 pr-12 sm:px-6">
           <DialogTitle>Configurar etapa no frigorífico</DialogTitle>
-          <DialogDescription>Salve os dados da etapa e, se desejar, envie novas fotos.</DialogDescription>
+          <DialogDescription>Informe as quantidades de cada categoria e, se desejar, envie novas fotos.</DialogDescription>
         </DialogHeader>
         <EtapaFrigorificoForm
           key={`${abateId}-${etapa ? "edit" : "new"}`}
@@ -84,20 +80,8 @@ function EtapaFrigorificoForm({ abateId, etapa, onCancel, onSuccess, onLockChang
     formState: { errors, isSubmitting },
   } = useForm<EtapaFrigorificoFormData>({
     resolver: zodResolver(etapaFrigorificoSchema),
-    defaultValues: {
-      peso_total: etapa ? String(etapa.peso_total) : "",
-      balancao: etapa ? String(etapa.balancao) : "",
-      quantidade_animal: (etapa?.quantidade_animal ?? []).map((item) => ({ denticao: String(item.denticao), qtd_animais: String(item.qtd_animais) })),
-      acabamento_carcaca: (etapa?.acabamento_carcaca ?? []).map((item) => ({ acabamento: item.acabamento, qtd_animais: String(item.qtd_animais) })),
-      classificacao_frigorifico: (etapa?.classificacao_frigorifico ?? []).map((item) => ({ classificacao: item.classificacao, qtd_animais: String(item.qtd_animais) })),
-      distribuicao_peso: (etapa?.distribuicao_peso ?? []).map((item) => ({ classificacao: item.classificacao, qtd_animais: String(item.qtd_animais), peso_total: String(item.peso_total) })),
-      fotos: [],
-    },
+    defaultValues: createDefaultValues(etapa),
   });
-  const finishes = useFieldArray({ control, name: "acabamento_carcaca" });
-  const quantities = useFieldArray({ control, name: "quantidade_animal" });
-  const classifications = useFieldArray({ control, name: "classificacao_frigorifico" });
-  const weights = useFieldArray({ control, name: "distribuicao_peso" });
   const photos = useWatch({ control, name: "fotos" });
   const locked = isSubmitting || (stageSaved && photos.length > 0);
 
@@ -158,60 +142,51 @@ function EtapaFrigorificoForm({ abateId, etapa, onCancel, onSuccess, onLockChang
             </Field>
           </div>
 
-          <Collection title="Quantidade por dentição" empty={quantities.fields.length === 0} onAdd={() => quantities.append({ denticao: "", qtd_animais: "" })}>
-            {quantities.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-xl bg-zinc-50 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-                <Field label="Dentição" id={`edit-dentition-${index}`} error={errors.quantidade_animal?.[index]?.denticao?.message}><Controller name={`quantidade_animal.${index}.denticao`} control={control} render={({ field: selectField }) => <Select id={`edit-dentition-${index}`} options={denticaoOptions} value={selectField.value} onValueChange={selectField.onChange} placeholder="Selecione" invalid={Boolean(errors.quantidade_animal?.[index]?.denticao)} describedBy={errors.quantidade_animal?.[index]?.denticao ? `edit-dentition-${index}-error` : undefined} className="bg-white" />} /></Field>
-                <Field label="Quantidade" id={`edit-animal-quantity-${index}`} error={errors.quantidade_animal?.[index]?.qtd_animais?.message}><Input id={`edit-animal-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.quantidade_animal?.[index]?.qtd_animais)} {...register(`quantidade_animal.${index}.qtd_animais`)} /></Field>
-                <RemoveButton label={`Remover faixa ${index + 1}`} onClick={() => quantities.remove(index)} />
-              </div>
-            ))}
-          </Collection>
+          <FixedQuantityTable
+            id="edit-weight-distribution"
+            title="Distribuição de Peso"
+            rows={DISTRIBUICAO_PESO_VALUES.map((classificacao, index) => ({
+              key: classificacao,
+              category: classificacao,
+              inputId: `edit-weight-quantity-${index}`,
+              error: errors.distribuicao_peso?.[index]?.qtd_animais?.message,
+              children: <>
+                <input type="hidden" {...register(`distribuicao_peso.${index}.classificacao`)} />
+                <input type="hidden" {...register(`distribuicao_peso.${index}.peso_total`)} />
+                <Input id={`edit-weight-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.distribuicao_peso?.[index]?.qtd_animais)} aria-describedby={errors.distribuicao_peso?.[index]?.qtd_animais ? `edit-weight-quantity-${index}-error` : undefined} {...register(`distribuicao_peso.${index}.qtd_animais`)} />
+              </>,
+            }))}
+          />
 
-          <Collection title="Acabamento de carcaça" empty={finishes.fields.length === 0} onAdd={() => finishes.append({ acabamento: ACABAMENTO_CARCACA_VALUES[0], qtd_animais: "" })}>
-            {finishes.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-xl bg-zinc-50 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-                <Field label="Acabamento" id={`edit-finish-${index}`} error={errors.acabamento_carcaca?.[index]?.acabamento?.message}>
-                  <Controller name={`acabamento_carcaca.${index}.acabamento`} control={control} render={({ field: selectField }) => <Select id={`edit-finish-${index}`} options={acabamentoOptions} value={selectField.value} onValueChange={selectField.onChange} invalid={Boolean(errors.acabamento_carcaca?.[index]?.acabamento)} describedBy={errors.acabamento_carcaca?.[index]?.acabamento ? `edit-finish-${index}-error` : undefined} className="bg-white" />} />
-                </Field>
-                <Field label="Quantidade" id={`edit-finish-quantity-${index}`} error={errors.acabamento_carcaca?.[index]?.qtd_animais?.message}>
-                  <Input id={`edit-finish-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.acabamento_carcaca?.[index]?.qtd_animais)} aria-describedby={errors.acabamento_carcaca?.[index]?.qtd_animais ? `edit-finish-quantity-${index}-error` : undefined} {...register(`acabamento_carcaca.${index}.qtd_animais`)} />
-                </Field>
-                <RemoveButton label={`Remover acabamento ${index + 1}`} onClick={() => finishes.remove(index)} />
-              </div>
-            ))}
-          </Collection>
+          <FixedQuantityTable
+            id="edit-carcass-finish"
+            title="Acabamento de Carcaça"
+            rows={ACABAMENTO_CARCACA_VALUES.map((acabamento, index) => ({
+              key: acabamento,
+              category: acabamento,
+              inputId: `edit-finish-quantity-${index}`,
+              error: errors.acabamento_carcaca?.[index]?.qtd_animais?.message,
+              children: <>
+                <input type="hidden" {...register(`acabamento_carcaca.${index}.acabamento`)} />
+                <Input id={`edit-finish-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.acabamento_carcaca?.[index]?.qtd_animais)} aria-describedby={errors.acabamento_carcaca?.[index]?.qtd_animais ? `edit-finish-quantity-${index}-error` : undefined} {...register(`acabamento_carcaca.${index}.qtd_animais`)} />
+              </>,
+            }))}
+          />
 
-          <Collection title="Classificação do frigorífico" empty={classifications.fields.length === 0} onAdd={() => classifications.append({ classificacao: CLASSIFICACAO_FRIGORIFICO_VALUES[0], qtd_animais: "" })}>
-            {classifications.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-xl bg-zinc-50 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-                <Field label="Classificação" id={`edit-classification-${index}`} error={errors.classificacao_frigorifico?.[index]?.classificacao?.message}>
-                  <Controller name={`classificacao_frigorifico.${index}.classificacao`} control={control} render={({ field: selectField }) => <Select id={`edit-classification-${index}`} options={classificacaoOptions} value={selectField.value} onValueChange={selectField.onChange} invalid={Boolean(errors.classificacao_frigorifico?.[index]?.classificacao)} describedBy={errors.classificacao_frigorifico?.[index]?.classificacao ? `edit-classification-${index}-error` : undefined} className="bg-white" />} />
-                </Field>
-                <Field label="Quantidade" id={`edit-classification-quantity-${index}`} error={errors.classificacao_frigorifico?.[index]?.qtd_animais?.message}>
-                  <Input id={`edit-classification-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.classificacao_frigorifico?.[index]?.qtd_animais)} aria-describedby={errors.classificacao_frigorifico?.[index]?.qtd_animais ? `edit-classification-quantity-${index}-error` : undefined} {...register(`classificacao_frigorifico.${index}.qtd_animais`)} />
-                </Field>
-                <RemoveButton label={`Remover classificação ${index + 1}`} onClick={() => classifications.remove(index)} />
-              </div>
-            ))}
-          </Collection>
-
-          <Collection title="Distribuição de peso" empty={weights.fields.length === 0} onAdd={() => weights.append({ classificacao: DISTRIBUICAO_PESO_VALUES[0], qtd_animais: "", peso_total: "" })}>
-            {weights.fields.map((field, index) => (
-              <div key={field.id} className="grid gap-3 rounded-xl bg-zinc-50 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
-                <Field label="Classificação" id={`edit-weight-classification-${index}`} error={errors.distribuicao_peso?.[index]?.classificacao?.message}>
-                  <Controller name={`distribuicao_peso.${index}.classificacao`} control={control} render={({ field: selectField }) => <Select id={`edit-weight-classification-${index}`} options={distribuicaoOptions} value={selectField.value} onValueChange={selectField.onChange} invalid={Boolean(errors.distribuicao_peso?.[index]?.classificacao)} describedBy={errors.distribuicao_peso?.[index]?.classificacao ? `edit-weight-classification-${index}-error` : undefined} className="bg-white" />} />
-                </Field>
-                <Field label="Quantidade" id={`edit-weight-quantity-${index}`} error={errors.distribuicao_peso?.[index]?.qtd_animais?.message}>
-                  <Input id={`edit-weight-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.distribuicao_peso?.[index]?.qtd_animais)} aria-describedby={errors.distribuicao_peso?.[index]?.qtd_animais ? `edit-weight-quantity-${index}-error` : undefined} {...register(`distribuicao_peso.${index}.qtd_animais`)} />
-                </Field>
-                <Field label="Peso total" id={`edit-distributed-weight-${index}`} error={errors.distribuicao_peso?.[index]?.peso_total?.message}>
-                  <Input id={`edit-distributed-weight-${index}`} inputMode="decimal" className="h-10 bg-white" aria-invalid={Boolean(errors.distribuicao_peso?.[index]?.peso_total)} aria-describedby={errors.distribuicao_peso?.[index]?.peso_total ? `edit-distributed-weight-${index}-error` : undefined} {...register(`distribuicao_peso.${index}.peso_total`)} />
-                </Field>
-                <RemoveButton label={`Remover distribuição ${index + 1}`} onClick={() => weights.remove(index)} />
-              </div>
-            ))}
-          </Collection>
+          <FixedQuantityTable
+            id="edit-dentition-distribution"
+            title="Distribuição por Dentição"
+            rows={DENTICAO_VALUES.map((denticao, index) => ({
+              key: denticao,
+              category: `${denticao} dentes`,
+              inputId: `edit-dentition-quantity-${index}`,
+              error: errors.quantidade_animal?.[index]?.qtd_animais?.message,
+              children: <>
+                <input type="hidden" {...register(`quantidade_animal.${index}.denticao`)} />
+                <Input id={`edit-dentition-quantity-${index}`} inputMode="numeric" className="h-10 bg-white" aria-invalid={Boolean(errors.quantidade_animal?.[index]?.qtd_animais)} aria-describedby={errors.quantidade_animal?.[index]?.qtd_animais ? `edit-dentition-quantity-${index}-error` : undefined} {...register(`quantidade_animal.${index}.qtd_animais`)} />
+              </>,
+            }))}
+          />
 
           <PhotoPicker label="Novas fotos do frigorífico" files={photos} error={errors.fotos?.message} onChange={(files) => setValue("fotos", files, { shouldValidate: true })} />
         </fieldset>
@@ -229,19 +204,30 @@ function EtapaFrigorificoForm({ abateId, etapa, onCancel, onSuccess, onLockChang
   );
 }
 
+function createDefaultValues(etapa?: AbateEtapaFrigorifico | null): EtapaFrigorificoFormData {
+  const weightTotals = aggregateDistribuicaoPeso(etapa?.distribuicao_peso ?? []);
+  const finishTotals = aggregateAcabamentoCarcaca(etapa?.acabamento_carcaca ?? []);
+  const dentitionTotals = aggregateQuantidadeAnimal(etapa?.quantidade_animal ?? []);
+
+  return {
+    peso_total: etapa ? String(etapa.peso_total) : "",
+    balancao: etapa ? String(etapa.balancao) : "",
+    distribuicao_peso: DISTRIBUICAO_PESO_VALUES.map((classificacao) => {
+      const current = weightTotals.get(classificacao);
+      return { classificacao, qtd_animais: String(current?.qtd_animais ?? 0), peso_total: String(current?.peso_total ?? 0) };
+    }),
+    acabamento_carcaca: ACABAMENTO_CARCACA_VALUES.map((acabamento) => ({
+      acabamento,
+      qtd_animais: String(finishTotals.get(acabamento) ?? 0),
+    })),
+    quantidade_animal: DENTICAO_VALUES.map((denticao) => ({
+      denticao: String(denticao),
+      qtd_animais: String(dentitionTotals.get(denticao) ?? 0),
+    })),
+    fotos: [],
+  };
+}
+
 function Field({ label, id, error, children }: { label: string; id: string; error?: string; children: React.ReactNode }) {
   return <div className="space-y-2"><Label htmlFor={id}>{label}</Label>{children}{error ? <p id={`${id}-error`} className="text-sm text-red-600">{error}</p> : null}</div>;
-}
-
-function Collection({ title, empty, onAdd, children }: { title: string; empty: boolean; onAdd: () => void; children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{title}</h3><Button type="button" variant="outline" size="sm" onClick={onAdd}><Plus className="size-4" /> Adicionar</Button></div>
-      {empty ? <p className="rounded-xl bg-zinc-50 px-3 py-4 text-sm text-zinc-500">Nenhum item adicionado.</p> : <div className="space-y-3">{children}</div>}
-    </div>
-  );
-}
-
-function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <Button type="button" variant="ghost" size="icon" className="mt-6" aria-label={label} onClick={onClick}><Trash2 className="size-4" /></Button>;
 }

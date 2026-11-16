@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import {
   ACABAMENTO_CARCACA_VALUES,
-  CLASSIFICACAO_FRIGORIFICO_VALUES,
   DISTRIBUICAO_PESO_VALUES,
   DENTICAO_VALUES,
 } from "@/features/abates/types/abate-options";
@@ -17,12 +16,6 @@ const positiveNumberText = (message: string, integer = false) =>
   }, message);
 
 const positiveId = (message: string) => z.number().int(message).positive(message);
-
-const nonNegativeNumberText = (message: string, integer = false) =>
-  requiredText(message).refine((value) => {
-    const number = Number(value.replace(",", "."));
-    return Number.isFinite(number) && number >= 0 && (!integer || Number.isInteger(number));
-  }, message);
 
 const optionalPositiveIntegerText = z
   .string()
@@ -47,11 +40,6 @@ const acabamentoCarcacaSchema = z.object({
   qtd_animais: optionalStageNumber,
 });
 
-const classificacaoFrigorificoSchema = z.object({
-  classificacao: z.enum(CLASSIFICACAO_FRIGORIFICO_VALUES),
-  qtd_animais: optionalStageNumber,
-});
-
 const distribuicaoPesoSchema = z.object({
   classificacao: z.enum(DISTRIBUICAO_PESO_VALUES),
   qtd_animais: optionalStageNumber,
@@ -71,8 +59,9 @@ export const abateSchema = z
       return Number.isFinite(number) && number >= 0;
     }, "Informe uma distância válida."),
     categoria_animal: requiredText("Informe a categoria animal."),
-    preco_funrural: nonNegativeNumberText("Informe um preço válido."),
-    preco_sem_funrural: nonNegativeNumberText("Informe um preço válido."),
+    preco_funrural: requiredText("Informe o preço com Funrural."),
+    preco_sem_funrural: requiredText("Informe o preço sem Funrural."),
+    tecnologia: z.string().trim(),
     incluir_etapa_fazenda: z.boolean(),
     quantidade_total_cabecas_fazenda: optionalStageNumber,
     peso_total_fazenda: optionalStageNumber,
@@ -82,7 +71,6 @@ export const abateSchema = z
     peso_total_frigorifico: optionalStageNumber,
     balancao: optionalStageNumber,
     acabamento_carcaca: z.array(acabamentoCarcacaSchema),
-    classificacao_frigorifico: z.array(classificacaoFrigorificoSchema),
     distribuicao_peso: z.array(distribuicaoPesoSchema),
     fotos_frigorifico: z.array(mediaFileSchema),
   })
@@ -100,9 +88,6 @@ export const abateSchema = z
       });
       data.acabamento_carcaca.forEach((item, index) => {
         validateNonNegative(item.qtd_animais, ["acabamento_carcaca", index, "qtd_animais"], "Informe uma quantidade válida.", context, true);
-      });
-      data.classificacao_frigorifico.forEach((item, index) => {
-        validateNonNegative(item.qtd_animais, ["classificacao_frigorifico", index, "qtd_animais"], "Informe uma quantidade válida.", context, true);
       });
       data.distribuicao_peso.forEach((item, index) => {
         validateNonNegative(item.qtd_animais, ["distribuicao_peso", index, "qtd_animais"], "Informe uma quantidade válida.", context, true);

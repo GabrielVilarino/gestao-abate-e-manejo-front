@@ -124,11 +124,14 @@ export function AbateGeneralFields({ control, register, setValue, clearErrors, e
         <Field label="Categoria animal" id="slaughter-category" error={errors.categoria_animal?.message}>
           <Input id="slaughter-category" placeholder="Ex.: Bovino" className="h-10" aria-invalid={Boolean(errors.categoria_animal)} aria-describedby={errors.categoria_animal ? "slaughter-category-error" : undefined} {...register("categoria_animal")} />
         </Field>
+        <Field label="Tecnologia" id="slaughter-technology" error={errors.tecnologia?.message}>
+          <Input id="slaughter-technology" placeholder="Ex.: Tipificação eletrônica" className="h-10" aria-invalid={Boolean(errors.tecnologia)} aria-describedby={errors.tecnologia ? "slaughter-technology-error" : undefined} {...register("tecnologia")} />
+        </Field>
         <Field label="Preço com Funrural" id="slaughter-funrural-price" error={errors.preco_funrural?.message}>
-          <Input id="slaughter-funrural-price" inputMode="decimal" placeholder="0,00" className="h-10" aria-invalid={Boolean(errors.preco_funrural)} aria-describedby={errors.preco_funrural ? "slaughter-funrural-price-error" : undefined} {...register("preco_funrural")} />
+          <Input id="slaughter-funrural-price" placeholder="Ex.: R$ 310,00/@ - 30 dias" className="h-10" aria-invalid={Boolean(errors.preco_funrural)} aria-describedby={errors.preco_funrural ? "slaughter-funrural-price-error" : undefined} {...register("preco_funrural")} />
         </Field>
         <Field label="Preço sem Funrural" id="slaughter-no-funrural-price" error={errors.preco_sem_funrural?.message}>
-          <Input id="slaughter-no-funrural-price" inputMode="decimal" placeholder="0,00" className="h-10" aria-invalid={Boolean(errors.preco_sem_funrural)} aria-describedby={errors.preco_sem_funrural ? "slaughter-no-funrural-price-error" : undefined} {...register("preco_sem_funrural")} />
+          <Input id="slaughter-no-funrural-price" placeholder="Ex.: R$ 320,00/@ - à vista" className="h-10" aria-invalid={Boolean(errors.preco_sem_funrural)} aria-describedby={errors.preco_sem_funrural ? "slaughter-no-funrural-price-error" : undefined} {...register("preco_sem_funrural")} />
         </Field>
       </div>
     </section>

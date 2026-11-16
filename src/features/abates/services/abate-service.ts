@@ -1,4 +1,5 @@
 import type { AbateFormData } from "@/features/abates/schemas/abate-schema";
+import type { AbateGeneralFormData } from "@/features/abates/schemas/abate-general-schema";
 import type { AbateObservacaoFormData } from "@/features/abates/schemas/abate-observacao-schema";
 import type {
   EtapaFazendaFormData,
@@ -27,8 +28,9 @@ function createPayload(data: AbateFormData): CreateAbatePayload {
       numero_lote: Number(data.numero_lote),
       nome_frigorifico: data.nome_frigorifico.trim(),
       categoria_animal: data.categoria_animal.trim(),
-      preco_funrural: toNumber(data.preco_funrural),
-      preco_sem_funrural: toNumber(data.preco_sem_funrural),
+      preco_funrural: data.preco_funrural.trim(),
+      preco_sem_funrural: data.preco_sem_funrural.trim(),
+      tecnologia: data.tecnologia.trim() || null,
       observacao: "",
     },
   };
@@ -54,10 +56,6 @@ function createPayload(data: AbateFormData): CreateAbatePayload {
       })),
       acabamento_carcaca: data.acabamento_carcaca.map((item) => ({
         acabamento: item.acabamento,
-        qtd_animais: toNumber(item.qtd_animais),
-      })),
-      classificacao_frigorifico: data.classificacao_frigorifico.map((item) => ({
-        classificacao: item.classificacao,
         qtd_animais: toNumber(item.qtd_animais),
       })),
       distribuicao_peso: data.distribuicao_peso.map((item) => ({
@@ -135,6 +133,23 @@ export const abateService = {
       }),
     });
   },
+  updateGeneralData(id: number, dadosGerais: AbateDadosGerais, data: AbateGeneralFormData) {
+    return apiFetch<{ message: string }>(`/v1/abate/${id}/dados-gerais`, {
+      method: "PUT",
+      body: JSON.stringify({
+        data_abate: data.data_abate,
+        fazenda_id: data.fazenda_id,
+        numero_lote: Number(data.numero_lote),
+        nome_frigorifico: data.nome_frigorifico.trim(),
+        distancia_frigorifico: data.distancia_frigorifico ? toNumber(data.distancia_frigorifico) : 0,
+        categoria_animal: data.categoria_animal.trim(),
+        preco_funrural: data.preco_funrural.trim(),
+        preco_sem_funrural: data.preco_sem_funrural.trim(),
+        tecnologia: data.tecnologia.trim() || null,
+        observacao: dadosGerais.observacao ?? null,
+      }),
+    });
+  },
   updatePlantStage(id: number, data: EtapaFrigorificoFormData) {
     return apiFetch<{ message: string }>(`/v1/abate/${id}/etapa-frigorifico`, {
       method: "PUT",
@@ -147,10 +162,6 @@ export const abateService = {
         })),
         acabamento_carcaca: data.acabamento_carcaca.map((item) => ({
           acabamento: item.acabamento,
-          qtd_animais: toNumber(item.qtd_animais),
-        })),
-        classificacao_frigorifico: data.classificacao_frigorifico.map((item) => ({
-          classificacao: item.classificacao,
           qtd_animais: toNumber(item.qtd_animais),
         })),
         distribuicao_peso: data.distribuicao_peso.map((item) => ({
