@@ -1,12 +1,12 @@
 import type { ProprietarioFormData } from "@/features/proprietarios/schemas/proprietario-schema";
-import { onlyDigits } from "@/features/proprietarios/schemas/proprietario-schema";
+import { normalizeDocument } from "@/features/proprietarios/schemas/proprietario-schema";
 import type { Proprietario, ProprietariosResponse } from "@/features/proprietarios/types/proprietario";
 import { apiFetch } from "@/lib/api-client";
 
 function payload(data: ProprietarioFormData) {
   return {
     nome: data.nome.trim(),
-    cpf: onlyDigits(data.cpf),
+    cpf: normalizeDocument(data.cpf),
     observacao: data.observacao.trim(),
   };
 }

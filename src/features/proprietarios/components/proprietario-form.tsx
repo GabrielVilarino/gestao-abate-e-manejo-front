@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  formatCpf,
+  formatCpfCnpj,
   proprietarioSchema,
   type ProprietarioFormData,
 } from "@/features/proprietarios/schemas/proprietario-schema";
@@ -35,7 +35,7 @@ export function ProprietarioForm({ proprietario, onSuccess, onCancel }: Propriet
     resolver: zodResolver(proprietarioSchema),
     defaultValues: {
       nome: proprietario?.nome ?? "",
-      cpf: formatCpf(proprietario?.cpf ?? ""),
+      cpf: formatCpfCnpj(proprietario?.cpf ?? ""),
       observacao: proprietario?.observacao ?? "",
     },
   });
@@ -60,7 +60,7 @@ export function ProprietarioForm({ proprietario, onSuccess, onCancel }: Propriet
         {errors.nome ? <p className="text-sm text-red-600">{errors.nome.message}</p> : null}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="owner-cpf">CPF</Label>
+        <Label htmlFor="owner-cpf">CPF/CNPJ</Label>
         <Controller
           name="cpf"
           control={control}
@@ -68,15 +68,18 @@ export function ProprietarioForm({ proprietario, onSuccess, onCancel }: Propriet
             <Input
               {...field}
               id="owner-cpf"
-              inputMode="numeric"
+              inputMode="text"
+              autoCapitalize="characters"
               autoComplete="off"
-              placeholder="000.000.000-00"
+              placeholder="CPF ou CNPJ"
+              maxLength={18}
               aria-invalid={Boolean(errors.cpf)}
-              onChange={(event) => field.onChange(formatCpf(event.target.value))}
+              aria-describedby={errors.cpf ? "owner-document-error" : undefined}
+              onChange={(event) => field.onChange(formatCpfCnpj(event.target.value))}
             />
           )}
         />
-        {errors.cpf ? <p className="text-sm text-red-600">{errors.cpf.message}</p> : null}
+        {errors.cpf ? <p id="owner-document-error" className="text-sm text-red-600">{errors.cpf.message}</p> : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="owner-note">Observação</Label>

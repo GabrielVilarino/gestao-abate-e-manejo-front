@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProprietarioCard } from "@/features/proprietarios/components/proprietario-card";
 import { ProprietarioDialog } from "@/features/proprietarios/components/proprietario-dialog";
 import { useProprietarios } from "@/features/proprietarios/hooks/use-proprietarios";
-import { onlyDigits } from "@/features/proprietarios/schemas/proprietario-schema";
+import { normalizeDocument } from "@/features/proprietarios/schemas/proprietario-schema";
 import type { Proprietario } from "@/features/proprietarios/types/proprietario";
 import { proprietarioService } from "@/features/proprietarios/services/proprietario-service";
 import { getErrorMessage } from "@/lib/api-client";
@@ -30,11 +30,11 @@ export function ProprietariosScreen() {
 
   const filtered = useMemo(() => {
     const name = nameFilter.trim().toLocaleLowerCase("pt-BR");
-    const cpf = onlyDigits(cpfFilter);
+    const cpf = normalizeDocument(cpfFilter);
     return proprietarios.filter(
       (item) =>
         (!name || item.nome.toLocaleLowerCase("pt-BR").includes(name)) &&
-        (!cpf || onlyDigits(item.cpf).includes(cpf)),
+        (!cpf || normalizeDocument(item.cpf).includes(cpf)),
     );
   }, [cpfFilter, nameFilter, proprietarios]);
 
@@ -96,7 +96,7 @@ export function ProprietariosScreen() {
           </div>
           <div className="flex items-center gap-3 rounded-lg border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring/50">
             <Search className="size-5 shrink-0 text-zinc-400" />
-            <Input value={cpfFilter} onChange={(event) => setCpfFilter(event.target.value)} placeholder="Filtrar por CPF" aria-label="Filtrar por CPF" inputMode="numeric" className="border-0 px-0 shadow-none focus-visible:ring-0" />
+            <Input value={cpfFilter} onChange={(event) => setCpfFilter(event.target.value)} placeholder="Filtrar por CPF/CNPJ" aria-label="Filtrar por CPF ou CNPJ" inputMode="text" autoCapitalize="characters" className="border-0 px-0 shadow-none focus-visible:ring-0" />
           </div>
           {hasFilters ? <Button variant="outline" onClick={() => { setNameFilter(""); setCpfFilter(""); }}><X className="size-4" /> Limpar</Button> : null}
         </div>

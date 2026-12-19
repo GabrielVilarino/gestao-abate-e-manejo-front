@@ -56,7 +56,12 @@ export function AbateGeneralFields({ control, register, setValue, clearErrors, e
                     shouldTouch: false,
                     shouldValidate: false,
                   });
-                  clearErrors("fazenda_id");
+                  setValue("distancia_frigorifico", "", {
+                    shouldDirty: true,
+                    shouldTouch: false,
+                    shouldValidate: false,
+                  });
+                  clearErrors(["fazenda_id", "distancia_frigorifico"]);
                 }}
                 placeholder={isLoadingOwners ? "Carregando..." : "Digite para buscar"}
                 emptyMessage="Nenhum proprietário ativo encontrado."
@@ -91,6 +96,16 @@ export function AbateGeneralFields({ control, register, setValue, clearErrors, e
                       shouldTouch: true,
                       shouldValidate: true,
                     });
+                    const selectedFarm = fazendas.find((farm) => farm.id === validFarmId);
+                    setValue(
+                      "distancia_frigorifico",
+                      selectedFarm ? String(selectedFarm.distancia_frigorifico) : "",
+                      {
+                        shouldDirty: true,
+                        shouldTouch: true,
+                        shouldValidate: true,
+                      },
+                    );
                     if (validFarmId > 0) clearErrors("fazenda_id");
                   }}
                   placeholder={isLoadingFarms ? "Carregando..." : "Digite para buscar"}

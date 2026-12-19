@@ -40,11 +40,13 @@ Todos os endpoints abaixo aceitam admin e usuário autenticado.
 
 | Método | Rota | Corpo / resposta |
 | --- | --- | --- |
-| `POST` | `/api/v1/proprietario` | `{ "nome":"...", "cpf":"12345678901", "observacao":"..." }`; CPF tem exatamente 11 caracteres. |
+| `POST` | `/api/v1/proprietario` | CPF: `{ "nome":"...", "cpf":"12345678901", "observacao":"..." }`; CNPJ: `{ "nome":"...", "cpf":"00000000E08G12", "observacao":"..." }`. |
 | `GET` | `/api/v1/proprietarios` | `{ "proprietarios": [{ "id", "nome", "cpf", "observacao", "ativo" }] }`. |
-| `PUT` | `/api/v1/proprietario` | `{ "id":1, "nome":"...", "cpf":"12345678901", "observacao":"..." }`. |
+| `PUT` | `/api/v1/proprietario` | CPF: `{ "id":1, "nome":"...", "cpf":"12345678901", "observacao":"..." }`; CNPJ: `{ "id":1, "nome":"...", "cpf":"00000000E08G12", "observacao":"..." }`. |
 | `PUT` | `/api/v1/proprietario/activate/:id` | Sem corpo. |
 | `PUT` | `/api/v1/proprietario/deactivate/:id` | Sem corpo. |
+
+Contrato esperado para o campo `cpf` nos corpos de `POST` e `PUT`: CPF com exatamente 11 dígitos ou CNPJ no padrão `[A-Z0-9]{12}[0-9]{2}`. O valor deve ser enviado sem máscara e com eventuais letras em maiúsculas.
 
 ## Fazendas
 

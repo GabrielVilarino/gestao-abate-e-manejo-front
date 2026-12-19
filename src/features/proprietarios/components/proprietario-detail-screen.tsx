@@ -19,7 +19,7 @@ import type { Fazenda } from "@/features/fazendas/types/fazenda";
 import { ProprietarioDialog } from "@/features/proprietarios/components/proprietario-dialog";
 import { useProprietarios } from "@/features/proprietarios/hooks/use-proprietarios";
 import { proprietarioService } from "@/features/proprietarios/services/proprietario-service";
-import { formatCpf } from "@/features/proprietarios/schemas/proprietario-schema";
+import { formatCpfCnpj, getDocumentLabel } from "@/features/proprietarios/schemas/proprietario-schema";
 import { getErrorMessage } from "@/lib/api-client";
 
 export function ProprietarioDetailScreen({ id }: { id: string }) {
@@ -126,7 +126,7 @@ export function ProprietarioDetailScreen({ id }: { id: string }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-orange-600">Proprietário</p>
                 <h1 className="mt-1 wrap-break-words text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">{proprietario.nome}</h1>
-                <p className="mt-2 text-sm text-zinc-500">CPF {formatCpf(proprietario.cpf)}</p>
+                <p className="mt-2 text-sm text-zinc-500">{getDocumentLabel(proprietario.cpf)} {formatCpfCnpj(proprietario.cpf)}</p>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

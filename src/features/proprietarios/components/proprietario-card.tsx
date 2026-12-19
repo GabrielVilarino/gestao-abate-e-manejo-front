@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { formatCpf } from "@/features/proprietarios/schemas/proprietario-schema";
+import { formatCpfCnpj, getDocumentLabel } from "@/features/proprietarios/schemas/proprietario-schema";
 import type { Proprietario } from "@/features/proprietarios/types/proprietario";
 
 export function ProprietarioCard({ proprietario, onEdit, onToggleStatus }: { proprietario: Proprietario; onEdit: () => void; onToggleStatus: () => void }) {
@@ -22,7 +22,7 @@ export function ProprietarioCard({ proprietario, onEdit, onToggleStatus }: { pro
             </div>
             <div className="min-w-0">
               <h2 className="truncate font-bold text-zinc-950">{proprietario.nome}</h2>
-              <p className="mt-1 text-sm text-zinc-500">CPF {formatCpf(proprietario.cpf)}</p>
+              <p className="mt-1 text-sm text-zinc-500">{getDocumentLabel(proprietario.cpf)} {formatCpfCnpj(proprietario.cpf)}</p>
             </div>
           </div>
           <ChevronRight className="mt-1 size-5 shrink-0 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-orange-500" />
